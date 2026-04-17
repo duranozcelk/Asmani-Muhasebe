@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asmani Muhasebe</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+<script>
+tailwind.config = {
+  darkMode: ['attribute', '[data-theme="dark"]'],
+  theme: {
+    extend: {
+      fontFamily: {
+        display: ['Syne', 'sans-serif'],
+        body: ['DM Sans', 'sans-serif'],
+      }
+    }
+  }
+}
+</script>
+
+<style>
+  :root {
+    --bg-primary:    #0a0a0f;
+    --bg-card:       #12121a;
+    --bg-card2:      #1a1a26;
+    --border:        rgba(255,255,255,0.07);
+    --text-primary:  #f0f0f8;
+    --text-muted:    #6b6b8a;
+    --accent-green:  #00e5a0;
+    --accent-red:    #ff4d6d;
+    --accent-blue:   #4d8dff;
+    --accent-purple: #a855f7;
+    --accent-yellow: #fbbf24;
+    --glow-green:    0 0 40px rgba(0,229,160,0.15);
+    --glow-red:      0 0 40px rgba(255,77,109,0.15);
+    --glow-blue:     0 0 40px rgba(77,141,255,0.15);
+  }
+  [data-theme="light"] {
+    --bg-primary:    #f5f5fa;
+    --bg-card:       #ffffff;
+    --bg-card2:      #f0f0f8;
+    --border:        rgba(0,0,0,0.08);
+    --text-primary:  #0a0a1a;
+    --text-muted:    #6b6b8a;
+    --glow-green:    0 4px 24px rgba(0,180,120,0.10);
+    --glow-red:      0 4px 24px rgba(220,50,80,0.10);
+    --glow-blue:     0 4px 24px rgba(50,100,240,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: 'DM Sans', sans-serif; }
+  body { background: var(--bg-primary); color: var(--text-primary); transition: background .3s, color .3s; }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ─── Sidebar ─── */
+  #sidebar {
+    position: fixed; left: 0; top: 0; height: 100vh; width: 72px;
+    background: var(--bg-card); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px 0; gap: 4px; z-index: 100; transition: width .3s cubic-bezier(.4,0,.2,1);
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
+  #sidebar.expanded { width: 220px; align-items: flex-start; padding: 20px 12px; }
+  /* Opacity hides text but still reserves space — collapsed sidebar overflowed past the left edge */
+  #sidebar:not(.expanded) .nav-label-logo {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  #sidebar:not(.expanded) .nav-label-logo .label {
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+    color: var(--text-muted); transition: all .2s; white-space: nowrap;
+    font-family: 'Syne', sans-serif; font-weight: 500; font-size: 14px;
+    text-decoration: none;
+  }
+  .nav-item:hover  { background: var(--bg-card2); color: var(--text-primary); }
+  .nav-item.active { background: rgba(0,229,160,0.12); color: var(--accent-green); }
+  .nav-item .label {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, max-width .3s cubic-bezier(.4,0,.2,1);
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+  }
+  #sidebar.expanded .nav-item .label {
+    opacity: 1;
+    max-width: 200px;
+    pointer-events: auto;
+  }
+  #sidebar:not(.expanded) .nav-item { justify-content: center; }
+
+  .sidebar-footnote {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 10px 4px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    border-top: 1px solid var(--border);
+  }
+  #sidebar:not(.expanded) .sidebar-footnote { display: none; }
+
+  /* ─── 3D Baskı hesaplayıcı ─── */
+  .b3d-bar-wrap { display: flex; flex-direction: column; gap: 14px; }
+  .b3d-bar {
+    width: 100%;
+    height: 56px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg-card2);
+    display: flex;
+  }
+  .b3d-seg { height: 100%; transition: width .25s ease; }
+  .b3d-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+  .b3d-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+    font-size: 12px;
+    color: var(--text-primary);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* ─── Main ─── */
+  #main { margin-left: 72px; min-height: 100vh; padding: 28px 32px; transition: margin-left .3s; }
+  #sidebar.expanded ~ #main { margin-left: 220px; }
+
+  /* ─── Cards ─── */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 24px; transition: all .25s;
+  }
+  .card:hover { border-color: rgba(255,255,255,0.12); }
+  .stat-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 24px; position: relative; overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card.green { box-shadow: var(--glow-green); border-color: rgba(0,229,160,0.2); }
+  .stat-card.red   { box-shadow: var(--glow-red);   border-color: rgba(255,77,109,0.2); }
+  .stat-card.blue  { box-shadow: var(--glow-blue);  border-color: rgba(77,141,255,0.2); }
+  .stat-card.purple{ box-shadow: 0 0 40px rgba(168,85,247,0.15); border-color: rgba(168,85,247,0.2); }
+
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 100px; height: 100px; border-radius: 50%;
+    opacity: .06; transform: translate(30px,-30px);
+  }
+  .stat-card.green::before { background: var(--accent-green); }
+  .stat-card.red::before   { background: var(--accent-red); }
+  .stat-card.blue::before  { background: var(--accent-blue); }
+  .stat-card.purple::before{ background: var(--accent-purple); }
+
+  /* ─── Typography ─── */
+  .font-display { font-family: 'Syne', sans-serif; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 700; letter-spacing: -1px; }
+
+  /* ─── Inputs ─── */
+  .form-input {
+    width: 100%; background: var(--bg-card2); border: 1px solid var(--border);
+    color: var(--text-primary); border-radius: 12px; padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: border .2s;
+  }
+  .form-input:focus { border-color: var(--accent-green); }
+  .form-input option { background: var(--bg-card2); }
+
+  /* ─── Buttons ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: 12px; font-family: 'Syne', sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer; border: none;
+    transition: all .2s; white-space: nowrap;
+  }
+  .btn-green  { background: var(--accent-green); color: #0a0f0c; }
+  .btn-green:hover  { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-red    { background: var(--accent-red); color: #fff; }
+  .btn-red:hover    { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-blue   { background: var(--accent-blue); color: #fff; }
+  .btn-blue:hover   { filter: brightness(1.1); }
+  .btn-ghost  { background: var(--bg-card2); color: var(--text-primary); border: 1px solid var(--border); }
+  .btn-ghost:hover  { border-color: rgba(255,255,255,0.2); }
+
+  /* ─── Badge ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    font-family: 'Syne', sans-serif;
+  }
+  .badge-green  { background: rgba(0,229,160,0.1); color: var(--accent-green); }
+  .badge-red    { background: rgba(255,77,109,0.1); color: var(--accent-red); }
+  .badge-blue   { background: rgba(77,141,255,0.1); color: var(--accent-blue); }
+  .badge-yellow { background: rgba(251,191,36,0.1); color: var(--accent-yellow); }
+
+  /* ─── Table ─── */
+  .data-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+  .data-table thead th { color: var(--text-muted); font-size: 12px; font-weight: 500; padding: 8px 16px; text-align: left; letter-spacing: .05em; }
+  .data-table tbody tr { background: var(--bg-card2); transition: background .15s; }
+  .data-table tbody tr:hover { background: rgba(255,255,255,0.04); }
+  .data-table tbody td { padding: 14px 16px; font-size: 14px; }
+  .data-table tbody td:first-child { border-radius: 12px 0 0 12px; }
+  .data-table tbody td:last-child  { border-radius: 0 12px 12px 0; }
+
+  /* ─── Modal ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+    z-index: 200; display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px;
+    padding: 32px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+    animation: slideUp .3s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ─── Progress Bar ─── */
+  .progress { height: 8px; background: var(--bg-card2); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+
+  /* ─── Page transition ─── */
+  .page { display: none; animation: fadeIn .25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ─── Toast ─── */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary);
+    border-radius: 14px; padding: 14px 20px; font-size: 14px; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.3); animation: toastIn .3s ease;
+    font-family: 'DM Sans', sans-serif; min-width: 260px;
+  }
+  @keyframes toastIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+  /* ─── Logo ─── */
+  .logo-mark {
+    width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-green), #00b4d8);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  /* ─── Vade badge ─── */
+  .vade-gecti  { color: var(--accent-red); }
+  .vade-yakin  { color: var(--accent-yellow); }
+  .vade-normal { color: var(--text-muted); }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 768px) {
+    #main { margin-left: 0; padding: 16px; padding-bottom: 80px; }
+    #sidebar { top: auto; bottom: 0; left: 0; height: 64px; width: 100%; flex-direction: row;
+      justify-content: space-around; border-right: none; border-top: 1px solid var(--border); padding: 0; }
+    #sidebar .nav-label-logo, #sidebar .spacer, #sidebar .theme-btn-wrap, #sidebar .sidebar-footnote { display: none; }
+    .nav-item { flex-direction: column; gap: 2px; padding: 8px 4px; font-size: 10px; border-radius: 8px; width: auto; }
+    .nav-item .label {
+      opacity: 1;
+      font-size: 10px;
+      max-width: none;
+      overflow: visible;
+    }
+    #sidebar.expanded { width: 100%; }
+    #sidebar.expanded ~ #main { margin-left: 0; }
+    .stat-value { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── Sidebar ─── -->
+<nav id="sidebar" class="expanded">
+  <div class="nav-label-logo flex items-center gap-3 mb-4 px-1 w-full">
+    <div class="logo-mark">
+      <svg width="20" height="20" fill="none" stroke="#0a0f0c" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <span class="label font-display font-bold text-lg leading-tight" style="color:var(--text-primary)">Asmani Muhasebe</span>
+  </div>
+
+  <a class="nav-item active" data-page="dashboard" onclick="navTo('dashboard')">
+    <i data-lucide="layout-dashboard" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">Dashboard</span>
+  </a>
+  <a class="nav-item" data-page="gelirler" onclick="navTo('gelirler')">
+    <i data-lucide="trending-up" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">Gelirler</span>
+  </a>
+  <a class="nav-item" data-page="giderler" onclick="navTo('giderler')">
+    <i data-lucide="trending-down" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">Giderler</span>
+  </a>
+  <a class="nav-item" data-page="borclar" onclick="navTo('borclar')">
+    <i data-lucide="credit-card" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">Borçlar</span>
+  </a>
+  <a class="nav-item" data-page="butce" onclick="navTo('butce')">
+    <i data-lucide="target" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">Bütçe</span>
+  </a>
+  <a class="nav-item" data-page="raporlar" onclick="navTo('raporlar')">
+    <i data-lucide="bar-chart-2" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">Raporlar</span>
+  </a>
+  <a class="nav-item" data-page="kategoriler" onclick="navTo('kategoriler')">
+    <i data-lucide="tag" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">Kategoriler</span>
+  </a>
+  <a class="nav-item" data-page="baski3d" onclick="navTo('baski3d')">
+    <i data-lucide="calculator" class="w-5 h-5 flex-shrink-0"></i>
+    <span class="label">3D Baskı</span>
+  </a>
+
+  <div class="spacer flex-1"></div>
+  <div class="theme-btn-wrap w-full px-1">
+    <button class="nav-item w-full" onclick="toggleTheme()" id="theme-btn">
+      <i data-lucide="sun" class="w-5 h-5 flex-shrink-0" id="theme-icon"></i>
+      <span class="label" id="theme-label">Aydınlık</span>
+    </button>
+  </div>
+  <button class="nav-item w-full mt-1" onclick="toggleSidebar()" id="sidebar-toggle" type="button">
+    <i data-lucide="chevrons-left" class="w-5 h-5 flex-shrink-0" id="toggle-icon"></i>
+    <span class="label">Daralt</span>
+  </button>
+  <p class="sidebar-footnote">Düzeltme ve yeni eklenmesini istediğiniz özellikleri Affine'ye not alınız.</p>
+</nav>
+
+<!-- ─── Main Content ─── -->
+<main id="main">
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- DASHBOARD                                               -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page active" id="page-dashboard">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">Dashboard</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1" id="dash-tarih"></p>
+      </div>
+      <div class="flex items-center gap-3">
+        <select class="form-input w-auto" id="dash-ay" onchange="loadDashboard()">
+          <option value="1">Ocak</option><option value="2">Şubat</option>
+          <option value="3">Mart</option><option value="4">Nisan</option>
+          <option value="5">Mayıs</option><option value="6">Haziran</option>
+          <option value="7">Temmuz</option><option value="8">Ağustos</option>
+          <option value="9">Eylül</option><option value="10">Ekim</option>
+          <option value="11">Kasım</option><option value="12">Aralık</option>
+        </select>
+        <select class="form-input w-auto" id="dash-yil" onchange="loadDashboard()"></select>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="stat-card green">
+        <p style="color:var(--text-muted)" class="text-xs font-display font-semibold tracking-widest uppercase mb-2">Toplam Kazanç</p>
+        <p class="stat-value" style="color:var(--accent-green)" id="stat-gelir">₺0</p>
+        <p class="text-xs mt-2" style="color:var(--text-muted)">Bu ay toplam gelir</p>
+      </div>
+      <div class="stat-card red">
+        <p style="color:var(--text-muted)" class="text-xs font-display font-semibold tracking-widest uppercase mb-2">Harcanan</p>
+        <p class="stat-value" style="color:var(--accent-red)" id="stat-gider">₺0</p>
+        <p class="text-xs mt-2" style="color:var(--text-muted)">Bu ay toplam gider</p>
+      </div>
+      <div class="stat-card blue" id="stat-kasa-card">
+        <p style="color:var(--text-muted)" class="text-xs font-display font-semibold tracking-widest uppercase mb-2">Kasa</p>
+        <p class="stat-value" id="stat-kasa">₺0</p>
+        <p class="text-xs mt-2" style="color:var(--text-muted)">Net bakiye</p>
+      </div>
+      <div class="stat-card purple">
+        <p style="color:var(--text-muted)" class="text-xs font-display font-semibold tracking-widest uppercase mb-2">Bekleyen Alacak</p>
+        <p class="stat-value" style="color:var(--accent-purple)" id="stat-alacak">₺0</p>
+        <p class="text-xs mt-2" style="color:var(--text-muted)">Tahsil edilmemiş</p>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <div class="card lg:col-span-2">
+        <h3 class="font-display font-semibold mb-4" style="color:var(--text-primary)">Son 6 Ay Trendi</h3>
+        <canvas id="trendChart" height="200"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="font-display font-semibold mb-4" style="color:var(--text-primary)">Gider Dağılımı</h3>
+        <canvas id="pieChart" height="200"></canvas>
+        <div id="pie-legend" class="mt-4 space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Son İşlemler -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display font-semibold" style="color:var(--text-primary)">Son İşlemler</h3>
+          <button class="btn btn-ghost text-xs py-1.5 px-3" onclick="navTo('gelirler')">Tümü</button>
+        </div>
+        <div id="son-islemler" class="space-y-2"></div>
+      </div>
+
+      <!-- Yaklaşan Vadeler -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display font-semibold" style="color:var(--text-primary)">Yaklaşan Vadeler</h3>
+          <button class="btn btn-ghost text-xs py-1.5 px-3" onclick="navTo('borclar')">Tümü</button>
+        </div>
+        <div id="yaklasan-vadeler" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- GELİRLER                                                -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page" id="page-gelirler">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">Gelirler</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1">Tüm gelir kayıtlarınız</p>
+      </div>
+      <button class="btn btn-green" onclick="openModal('gelir-modal')">
+        <i data-lucide="plus" class="w-4 h-4"></i> Yeni Gelir
+      </button>
+    </div>
+    <div class="flex gap-3 mb-5">
+      <select class="form-input w-auto" id="gelir-ay" onchange="loadGelirler()"></select>
+      <select class="form-input w-auto" id="gelir-yil" onchange="loadGelirler()"></select>
+    </div>
+    <div class="card p-0 overflow-hidden">
+      <div class="p-6 border-b" style="border-color:var(--border)">
+        <p class="text-sm" style="color:var(--text-muted)">Dönem toplamı: <span class="font-display font-bold text-lg" style="color:var(--accent-green)" id="gelir-toplam">₺0</span></p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="data-table px-4">
+          <thead>
+            <tr>
+              <th>Başlık</th><th>Kategori</th><th>Tutar</th><th>Tarih</th><th>Açıklama</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="gelir-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- GİDERLER                                                -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page" id="page-giderler">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">Giderler</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1">Tüm gider kayıtlarınız</p>
+      </div>
+      <button class="btn btn-red" onclick="openModal('gider-modal')">
+        <i data-lucide="plus" class="w-4 h-4"></i> Yeni Gider
+      </button>
+    </div>
+    <div class="flex gap-3 mb-5">
+      <select class="form-input w-auto" id="gider-ay" onchange="loadGiderler()"></select>
+      <select class="form-input w-auto" id="gider-yil" onchange="loadGiderler()"></select>
+    </div>
+    <div class="card p-0 overflow-hidden">
+      <div class="p-6 border-b" style="border-color:var(--border)">
+        <p class="text-sm" style="color:var(--text-muted)">Dönem toplamı: <span class="font-display font-bold text-lg" style="color:var(--accent-red)" id="gider-toplam">₺0</span></p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="data-table px-4">
+          <thead>
+            <tr><th>Başlık</th><th>Kategori</th><th>Tutar</th><th>Tarih</th><th>Açıklama</th><th></th></tr>
+          </thead>
+          <tbody id="gider-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- BORÇLAR                                                 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page" id="page-borclar">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">Borçlar</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1">Alacak ve verecekleriniz</p>
+      </div>
+      <button class="btn btn-blue" onclick="openModal('borc-modal')">
+        <i data-lucide="plus" class="w-4 h-4"></i> Yeni Kayıt
+      </button>
+    </div>
+    <!-- Filtre tabs -->
+    <div class="flex gap-2 mb-5 flex-wrap">
+      <button class="btn btn-ghost borc-filtre active-filtre" data-filtre="hepsi" onclick="setBorcFiltre('hepsi')">Hepsi</button>
+      <button class="btn btn-ghost borc-filtre" data-filtre="bekleyen" onclick="setBorcFiltre('bekleyen')">Bekleyen</button>
+      <button class="btn btn-ghost borc-filtre" data-filtre="alacak" onclick="setBorcFiltre('alacak')">Alacak</button>
+      <button class="btn btn-ghost borc-filtre" data-filtre="verecek" onclick="setBorcFiltre('verecek')">Verecek</button>
+      <button class="btn btn-ghost borc-filtre" data-filtre="odendi" onclick="setBorcFiltre('odendi')">Ödendi</button>
+    </div>
+    <div class="card p-0 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="data-table px-4">
+          <thead>
+            <tr><th>Başlık</th><th>Kişi</th><th>Tür</th><th>Tutar</th><th>Vade</th><th>Durum</th><th></th></tr>
+          </thead>
+          <tbody id="borc-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- BÜTÇE HEDEFLERİ                                        -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page" id="page-butce">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">Bütçe Hedefleri</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1">Aylık harcama limitleriniz</p>
+      </div>
+      <button class="btn btn-blue" onclick="openModal('butce-modal')">
+        <i data-lucide="plus" class="w-4 h-4"></i> Hedef Ekle
+      </button>
+    </div>
+    <div class="flex gap-3 mb-5">
+      <select class="form-input w-auto" id="butce-ay" onchange="loadButce()"></select>
+      <select class="form-input w-auto" id="butce-yil" onchange="loadButce()"></select>
+    </div>
+    <div id="butce-listesi" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- RAPORLAR                                                -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page" id="page-raporlar">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">Raporlar</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1">Yıllık finansal özet</p>
+      </div>
+      <select class="form-input w-auto" id="rapor-yil" onchange="loadRaporlar()"></select>
+    </div>
+    <!-- Yıl toplamları -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="stat-card green">
+        <p style="color:var(--text-muted)" class="text-xs font-display font-semibold tracking-widest uppercase mb-2">Yıllık Gelir</p>
+        <p class="stat-value" style="color:var(--accent-green)" id="rapor-ygelir">₺0</p>
+      </div>
+      <div class="stat-card red">
+        <p style="color:var(--text-muted)" class="text-xs font-display font-semibold tracking-widest uppercase mb-2">Yıllık Gider</p>
+        <p class="stat-value" style="color:var(--accent-red)" id="rapor-ygider">₺0</p>
+      </div>
+      <div class="stat-card blue">
+        <p style="color:var(--text-muted)" class="text-xs font-display font-semibold tracking-widest uppercase mb-2">Yıllık Net</p>
+        <p class="stat-value" id="rapor-ynet">₺0</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+      <div class="card lg:col-span-2">
+        <h3 class="font-display font-semibold mb-4" style="color:var(--text-primary)">Aylık Karşılaştırma</h3>
+        <canvas id="rapor-bar-chart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="font-display font-semibold mb-4" style="color:var(--text-primary)">Kategori Dağılımı</h3>
+        <canvas id="rapor-pie-chart" height="220"></canvas>
+      </div>
+    </div>
+    <!-- Aylık tablo -->
+    <div class="card p-0 overflow-hidden">
+      <div class="p-6 border-b" style="border-color:var(--border)">
+        <h3 class="font-display font-semibold" style="color:var(--text-primary)">Aylık Detay</h3>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="data-table px-4">
+          <thead>
+            <tr><th>Ay</th><th>Gelir</th><th>Gider</th><th>Net</th><th>Durum</th></tr>
+          </thead>
+          <tbody id="rapor-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- KATEGORİLER                                             -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page" id="page-kategoriler">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">Kategoriler</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1">Gelir ve gider kategorileri</p>
+      </div>
+      <button class="btn btn-green" onclick="openModal('kat-modal')">
+        <i data-lucide="plus" class="w-4 h-4"></i> Kategori Ekle
+      </button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div>
+        <h3 class="font-display font-semibold mb-3" style="color:var(--accent-green)">Gelir Kategorileri</h3>
+        <div id="kat-gelir" class="space-y-2"></div>
+      </div>
+      <div>
+        <h3 class="font-display font-semibold mb-3" style="color:var(--accent-red)">Gider Kategorileri</h3>
+        <div id="kat-gider" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- 3D BASKI FİYAT HESAPLAYICI                               -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div class="page" id="page-baski3d">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="font-display font-bold text-3xl" style="color:var(--text-primary)">3D Baskı Fiyat Hesaplayıcı</h1>
+        <p style="color:var(--text-muted)" class="text-sm mt-1">Maliyet kalemlerine göre önerilen satış fiyatı</p>
+      </div>
+    </div>
+
+    <div class="card p-0 overflow-hidden">
+      <div class="p-6 border-b" style="border-color:var(--border)">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="font-display font-semibold">Özet</div>
+          <div class="grid grid-cols-3 gap-4 text-xs">
+            <div>
+              <div style="color:var(--text-muted)" class="font-display font-semibold tracking-widest uppercase">Maliyet</div>
+              <div class="font-display font-bold text-sm mt-1" id="b3d-ozet-maliyet">₺0,00</div>
+            </div>
+            <div>
+              <div style="color:var(--text-muted)" class="font-display font-semibold tracking-widest uppercase">Kâr</div>
+              <div class="font-display font-bold text-sm mt-1" id="b3d-ozet-kar">₺0,00</div>
+            </div>
+            <div>
+              <div style="color:var(--text-muted)" class="font-display font-semibold tracking-widest uppercase">Önerilen Satış</div>
+              <div class="font-display font-bold text-sm mt-1" style="color:var(--accent-green)" id="b3d-ozet-satis">₺0,00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <div class="b3d-bar-wrap">
+          <div class="b3d-bar" aria-label="Maliyet dağılımı">
+            <div class="b3d-seg" id="b3d-seg-mal" style="background:#3b82f6;width:0%"></div>
+            <div class="b3d-seg" id="b3d-seg-mak" style="background:#86efac;width:0%"></div>
+            <div class="b3d-seg" id="b3d-seg-isc" style="background:#fbbf24;width:0%"></div>
+            <div class="b3d-seg" id="b3d-seg-gen" style="background:#fb7185;width:0%"></div>
+            <div class="b3d-seg" id="b3d-seg-kar" style="background:#22c55e;width:0%"></div>
+          </div>
+          <div class="b3d-pills">
+            <span class="b3d-pill" style="border-color:#3b82f6" id="b3d-pill-mal">Malzeme: ₺0,00</span>
+            <span class="b3d-pill" style="border-color:#86efac" id="b3d-pill-mak">Makine: ₺0,00</span>
+            <span class="b3d-pill" style="border-color:#fbbf24" id="b3d-pill-isc">İşçilik: ₺0,00</span>
+            <span class="b3d-pill" style="border-color:#fb7185" id="b3d-pill-gen">Genel: ₺0,00</span>
+            <span class="b3d-pill" style="border-color:#22c55e" id="b3d-pill-kar">Kâr: ₺0,00</span>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <div class="text-xs font-display font-semibold tracking-widest uppercase" style="color:var(--text-muted)">Önerilen Satış Fiyatı</div>
+          <div class="font-display font-extrabold text-2xl mt-2" style="color:var(--text-primary)" id="b3d-buyuk-satis">₺0,00</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">Filament Profili</label>
+                <button type="button" class="text-xs font-display font-semibold" style="color:var(--accent-blue)" onclick="openModal('b3d-filament-modal')">Profil yönet</button>
+              </div>
+              <select class="form-input" id="b3d-filament-profile" onchange="onB3dFilamentChange()"></select>
+              <input class="form-input mt-2" type="number" min="0" step="1" id="b3d-filament-kg" value="0" disabled>
+            </div>
+            <div>
+              <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">Baskı Ağırlığı (Gram)</label>
+              <input class="form-input" type="number" min="0" step="1" id="b3d-gram" value="150" oninput="computeB3d()">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">Baskı Süresi (Saat)</label>
+              <input class="form-input" type="number" min="0" step="0.1" id="b3d-saat" value="5" oninput="computeB3d()">
+            </div>
+            <div>
+              <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">Makine Saatlik Maliyet (TL)</label>
+              <input class="form-input" type="number" min="0" step="0.5" id="b3d-makine-saat" value="10" oninput="computeB3d()">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">İşçilik Saatlik (TL)</label>
+              <input class="form-input" type="number" min="0" step="1" id="b3d-iscilik-saat" value="15" oninput="computeB3d()">
+            </div>
+            <div>
+              <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">Genel Gider (%)</label>
+              <input class="form-input" type="number" min="0" step="1" id="b3d-genel-pct" value="0" oninput="computeB3d()">
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="text-xs font-semibold tracking-wide mb-2 block" style="color:var(--text-muted)">Kâr Oranı (%)</label>
+            <div class="flex items-center gap-3">
+              <input class="w-full" type="range" min="0" max="200" step="1" id="b3d-kar-pct" value="100" oninput="computeB3d()">
+              <div class="font-display font-bold w-16 text-right" id="b3d-kar-pct-label">100%</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</main><!-- /main -->
+
+<!-- 3D Baskı - Filament Profil Modal -->
+<div class="modal-overlay" id="b3d-filament-modal">
+  <div class="modal">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-display font-bold text-xl" style="color:var(--text-primary)">Filament Profilleri</h2>
+      <button type="button" class="modal-close" onclick="closeModal('b3d-filament-modal')" aria-label="Kapat"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+
+    <div class="space-y-3 mb-5">
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">PROFİL ADI</label>
+        <input class="form-input" id="b3d-prof-ad" placeholder="Örn: PLA - Standart">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">KG FİYATI (TL)</label>
+          <input class="form-input" type="number" min="0" step="1" id="b3d-prof-kg" placeholder="0">
+        </div>
+        <div class="flex items-end">
+          <label class="inline-flex items-center gap-2 text-sm" style="color:var(--text-muted)">
+            <input type="checkbox" id="b3d-prof-vars">
+            Varsayılan
+          </label>
+        </div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" class="btn btn-ghost flex-1" onclick="closeModal('b3d-filament-modal')">Kapat</button>
+        <button type="button" class="btn btn-blue flex-1" onclick="saveFilamentProfile()">Kaydet</button>
+      </div>
+    </div>
+
+    <div class="space-y-2" id="b3d-prof-list"></div>
+  </div>
+</div>
+
+<!-- ═══ MODALS ════════════════════════════════════════════════ -->
+
+<!-- Gelir Modal -->
+<div class="modal-overlay" id="gelir-modal">
+  <div class="modal">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-display font-bold text-xl" style="color:var(--text-primary)" id="gelir-modal-title">Gelir Ekle</h2>
+      <button onclick="closeModal('gelir-modal')" style="color:var(--text-muted)" class="hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <input type="hidden" id="gelir-edit-id">
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">BAŞLIK</label>
+        <input class="form-input" id="gelir-baslik" placeholder="Gelir başlığı">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">TUTAR</label>
+          <input class="form-input" type="number" id="gelir-tutar" placeholder="0.00">
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">DÖVİZ</label>
+          <select class="form-input" id="gelir-doviz">
+            <option value="TRY">₺ TRY</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">KATEGORİ</label>
+          <select class="form-input" id="gelir-kategori"></select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">TARİH</label>
+          <input class="form-input" type="date" id="gelir-tarih">
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">AÇIKLAMA</label>
+        <textarea class="form-input h-20 resize-none" id="gelir-aciklama" placeholder="İsteğe bağlı not..."></textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button class="btn btn-ghost flex-1" onclick="closeModal('gelir-modal')">İptal</button>
+        <button class="btn btn-green flex-1" onclick="saveGelir()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gider Modal -->
+<div class="modal-overlay" id="gider-modal">
+  <div class="modal">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-display font-bold text-xl" style="color:var(--text-primary)" id="gider-modal-title">Gider Ekle</h2>
+      <button onclick="closeModal('gider-modal')" style="color:var(--text-muted)"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <input type="hidden" id="gider-edit-id">
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">BAŞLIK</label>
+        <input class="form-input" id="gider-baslik" placeholder="Gider başlığı">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">TUTAR</label>
+          <input class="form-input" type="number" id="gider-tutar" placeholder="0.00">
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">DÖVİZ</label>
+          <select class="form-input" id="gider-doviz">
+            <option value="TRY">₺ TRY</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">KATEGORİ</label>
+          <select class="form-input" id="gider-kategori"></select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">TARİH</label>
+          <input class="form-input" type="date" id="gider-tarih">
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">AÇIKLAMA</label>
+        <textarea class="form-input h-20 resize-none" id="gider-aciklama" placeholder="İsteğe bağlı not..."></textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button class="btn btn-ghost flex-1" onclick="closeModal('gider-modal')">İptal</button>
+        <button class="btn btn-red flex-1" onclick="saveGider()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Borç Modal -->
+<div class="modal-overlay" id="borc-modal">
+  <div class="modal">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-display font-bold text-xl" style="color:var(--text-primary)">Borç / Alacak Ekle</h2>
+      <button onclick="closeModal('borc-modal')" style="color:var(--text-muted)"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <input type="hidden" id="borc-edit-id">
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">TÜR</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn btn-ghost borc-tur-btn active" data-tur="verecek" onclick="setBorcTur('verecek')">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i> Verecek
+          </button>
+          <button class="btn btn-ghost borc-tur-btn" data-tur="alacak" onclick="setBorcTur('alacak')">
+            <i data-lucide="arrow-down-left" class="w-4 h-4"></i> Alacak
+          </button>
+        </div>
+        <input type="hidden" id="borc-tur" value="verecek">
+      </div>
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">BAŞLIK</label>
+        <input class="form-input" id="borc-baslik" placeholder="Borç başlığı">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">KİŞİ ADI</label>
+          <input class="form-input" id="borc-kisi" placeholder="Ad Soyad">
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">TUTAR</label>
+          <input class="form-input" type="number" id="borc-tutar" placeholder="0.00">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">VADELİ TARİH</label>
+          <input class="form-input" type="date" id="borc-vade">
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">DÖVİZ</label>
+          <select class="form-input" id="borc-doviz">
+            <option value="TRY">₺ TRY</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">AÇIKLAMA</label>
+        <textarea class="form-input h-20 resize-none" id="borc-aciklama" placeholder="İsteğe bağlı not..."></textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button class="btn btn-ghost flex-1" onclick="closeModal('borc-modal')">İptal</button>
+        <button class="btn btn-blue flex-1" onclick="saveBorc()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bütçe Modal -->
+<div class="modal-overlay" id="butce-modal">
+  <div class="modal">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-display font-bold text-xl" style="color:var(--text-primary)">Bütçe Hedefi Ekle</h2>
+      <button onclick="closeModal('butce-modal')" style="color:var(--text-muted)"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">KATEGORİ</label>
+        <select class="form-input" id="butce-kat"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">AY</label>
+          <select class="form-input" id="butce-modal-ay"></select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">YIL</label>
+          <select class="form-input" id="butce-modal-yil"></select>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">HEDEF TUTAR (₺)</label>
+        <input class="form-input" type="number" id="butce-hedef" placeholder="0.00">
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button class="btn btn-ghost flex-1" onclick="closeModal('butce-modal')">İptal</button>
+        <button class="btn btn-blue flex-1" onclick="saveButce()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Kategori Modal -->
+<div class="modal-overlay" id="kat-modal">
+  <div class="modal">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-display font-bold text-xl" style="color:var(--text-primary)">Kategori Ekle</h2>
+      <button onclick="closeModal('kat-modal')" style="color:var(--text-muted)"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">KATEGORİ ADI</label>
+        <input class="form-input" id="kat-ad" placeholder="Kategori adı">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">TÜR</label>
+          <select class="form-input" id="kat-tur">
+            <option value="gelir">Gelir</option>
+            <option value="gider">Gider</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold tracking-wide mb-1 block" style="color:var(--text-muted)">RENK</label>
+          <input class="form-input" type="color" id="kat-renk" value="#6366f1" style="height:44px;padding:4px 8px;">
+        </div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button class="btn btn-ghost flex-1" onclick="closeModal('kat-modal')">İptal</button>
+        <button class="btn btn-green flex-1" onclick="saveKategori()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- JAVASCRIPT                                                   -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<script>
+const API = 'api/index.php';
+const dovizSembol = { TRY: '₺', USD: '$', EUR: '€' };
+const ayAdlari = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+let trendChartInst = null, pieChartInst = null, raporBarChartInst = null, raporPieChartInst = null;
+let currentBorcFiltre = 'hepsi';
+let _b3dInited = false;
+let _b3dProfiles = [];
+let _b3dSaveTimer = null;
+
+// ─── UTILS ────────────────────────────────────────────────────
+const fmt = (n, d = 'TRY') => (dovizSembol[d]||'₺') + parseFloat(n||0).toLocaleString('tr-TR', {minimumFractionDigits:2});
+const fmtDate = d => { if (!d) return '—'; const p = d.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; };
+const fmtTl = (n) => '₺' + (parseFloat(n||0)).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function toast(msg, type = 'success') {
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  const colors = { success: 'var(--accent-green)', error: 'var(--accent-red)', info: 'var(--accent-blue)' };
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span style="color:${colors[type]};font-size:18px">${icons[type]}</span>${msg}`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); lucide.createIcons(); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function api(action, method = 'GET', body = null, extra = '') {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(`${API}?action=${action}${extra}`, opts);
+  return r.json();
+}
+
+function fillYilSelect(selId, current) {
+  const sel = document.getElementById(selId);
+  sel.innerHTML = '';
+  const now = new Date().getFullYear();
+  for (let y = now - 3; y <= now + 1; y++) {
+    const o = document.createElement('option');
+    o.value = y; o.text = y;
+    if (y === current) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+function fillAySelect(selId, current) {
+  const sel = document.getElementById(selId);
+  sel.innerHTML = '';
+  ayAdlari.forEach((a, i) => {
+    const o = document.createElement('option');
+    o.value = i + 1; o.text = a;
+    if ((i + 1) === current) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+// ─── 3D BASKI FİYAT HESAPLAYICI ──────────────────────────────
+function _getNum(id) {
+  const v = parseFloat(document.getElementById(id)?.value ?? '');
+  return Number.isFinite(v) ? v : 0;
+}
+function _setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+async function loadFilamentProfiles(selectedId = null) {
+  const list = await api('filament_profiles');
+  _b3dProfiles = Array.isArray(list) ? list : [];
+  const sel = document.getElementById('b3d-filament-profile');
+  if (!sel) return;
+  sel.innerHTML = _b3dProfiles.map(p => `<option value="${p.id}">${p.ad}</option>`).join('') || '<option value="">Profil yok</option>';
+
+  const defaultId = (_b3dProfiles.find(p => String(p.varsayilan) === '1') || _b3dProfiles[0] || {}).id;
+  const finalId = selectedId ?? defaultId ?? '';
+  if (finalId) sel.value = String(finalId);
+  onB3dFilamentChange(false);
+  renderFilamentProfileList();
+}
+
+function renderFilamentProfileList() {
+  const wrap = document.getElementById('b3d-prof-list');
+  if (!wrap) return;
+  if (_b3dProfiles.length === 0) {
+    wrap.innerHTML = `<p class="text-sm" style="color:var(--text-muted)">Profil bulunamadı.</p>`;
+    return;
+  }
+  wrap.innerHTML = _b3dProfiles.map(p => `
+    <div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--bg-card2)">
+      <div>
+        <div class="font-display font-semibold" style="color:var(--text-primary)">${p.ad}</div>
+        <div class="text-xs mt-1" style="color:var(--text-muted)">KG: ${fmtTl(p.kg_fiyat)} ${String(p.varsayilan)==='1' ? '• Varsayılan' : ''}</div>
+      </div>
+      <button type="button" class="btn btn-ghost py-1.5 px-2 text-xs" style="color:var(--accent-red)" onclick="deleteFilamentProfile(${p.id})"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+async function saveFilamentProfile() {
+  const ad = document.getElementById('b3d-prof-ad')?.value?.trim() || '';
+  const kg = _getNum('b3d-prof-kg');
+  const vars = document.getElementById('b3d-prof-vars')?.checked || false;
+  if (!ad || kg <= 0) { toast('Profil adı ve kg fiyatı girin', 'error'); return; }
+  await api('filament_profiles', 'POST', { ad, kg_fiyat: kg, varsayilan: vars });
+  document.getElementById('b3d-prof-ad').value = '';
+  document.getElementById('b3d-prof-kg').value = '';
+  document.getElementById('b3d-prof-vars').checked = false;
+  await loadFilamentProfiles();
+  toast('Profil kaydedildi');
+}
+
+async function deleteFilamentProfile(id) {
+  if (!confirm('Bu profili silmek istediğinize emin misiniz?')) return;
+  await api('filament_profiles', 'DELETE', null, `&id=${id}`);
+  await loadFilamentProfiles();
+  toast('Profil silindi', 'info');
+}
+
+async function loadB3dSettings() {
+  const s = await api('baski3d_ayarlar');
+  if (!s) return;
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== null && v !== undefined) el.value = v; };
+  setVal('b3d-gram', s.gram ?? 150);
+  setVal('b3d-saat', s.saat ?? 5);
+  setVal('b3d-makine-saat', s.makine_saat ?? 10);
+  setVal('b3d-iscilik-saat', s.iscilik_saat ?? 15);
+  setVal('b3d-genel-pct', s.genel_pct ?? 0);
+  setVal('b3d-kar-pct', s.kar_pct ?? 100);
+  await loadFilamentProfiles(s.filament_profil_id ?? null);
+}
+
+function scheduleSaveB3dSettings() {
+  if (_b3dSaveTimer) clearTimeout(_b3dSaveTimer);
+  _b3dSaveTimer = setTimeout(async () => {
+    const filamentId = parseInt(document.getElementById('b3d-filament-profile')?.value || '0', 10) || null;
+    await api('baski3d_ayarlar', 'PUT', {
+      filament_profil_id: filamentId,
+      gram: _getNum('b3d-gram'),
+      saat: _getNum('b3d-saat'),
+      makine_saat: _getNum('b3d-makine-saat'),
+      iscilik_saat: _getNum('b3d-iscilik-saat'),
+      genel_pct: _getNum('b3d-genel-pct'),
+      kar_pct: _getNum('b3d-kar-pct'),
+    });
+  }, 500);
+}
+
+function onB3dFilamentChange(shouldSave = true) {
+  const selId = parseInt(document.getElementById('b3d-filament-profile')?.value || '0', 10);
+  const prof = _b3dProfiles.find(p => parseInt(p.id, 10) === selId);
+  const kg = prof ? parseFloat(prof.kg_fiyat) : 0;
+  const kgEl = document.getElementById('b3d-filament-kg');
+  if (kgEl) kgEl.value = String(kg || 0);
+  computeB3d();
+  if (shouldSave) scheduleSaveB3dSettings();
+}
+function computeB3d() {
+  // Inputs
+  const filamentKg = _getNum('b3d-filament-kg');
+  const gram = _getNum('b3d-gram');
+  const saat = _getNum('b3d-saat');
+  const makineSaat = _getNum('b3d-makine-saat');
+  const iscilikSaat = _getNum('b3d-iscilik-saat');
+  const genelPct = _getNum('b3d-genel-pct');
+  const karPct = _getNum('b3d-kar-pct');
+
+  _setText('b3d-kar-pct-label', `${Math.round(karPct)}%`);
+
+  const malzeme = (filamentKg / 1000) * gram;
+  const makine = saat * makineSaat;
+  const iscilik = saat * iscilikSaat;
+  const araToplam = malzeme + makine + iscilik;
+  const genel = araToplam * (genelPct / 100);
+  const maliyet = araToplam + genel;
+  const onerilenSatis = maliyet * (1 + (karPct / 100));
+  const kar = Math.max(0, onerilenSatis - maliyet);
+
+  _setText('b3d-ozet-maliyet', fmtTl(maliyet));
+  _setText('b3d-ozet-kar', fmtTl(kar));
+  _setText('b3d-ozet-satis', fmtTl(onerilenSatis));
+  _setText('b3d-buyuk-satis', fmtTl(onerilenSatis));
+
+  _setText('b3d-pill-mal', `Malzeme: ${fmtTl(malzeme)}`);
+  _setText('b3d-pill-mak', `Makine: ${fmtTl(makine)}`);
+  _setText('b3d-pill-isc', `İşçilik: ${fmtTl(iscilik)}`);
+  _setText('b3d-pill-gen', `Genel: ${fmtTl(genel)}`);
+  _setText('b3d-pill-kar', `Kâr: ${fmtTl(kar)}`);
+
+  const total = Math.max(onerilenSatis, 0.000001);
+  const pct = (x) => Math.max(0, Math.min(100, (x / total) * 100));
+  const seg = (id, w) => { const el = document.getElementById(id); if (el) el.style.width = `${w}%`; };
+  seg('b3d-seg-mal', pct(malzeme));
+  seg('b3d-seg-mak', pct(makine));
+  seg('b3d-seg-isc', pct(iscilik));
+  seg('b3d-seg-gen', pct(genel));
+  seg('b3d-seg-kar', pct(kar));
+
+  scheduleSaveB3dSettings();
+}
+async function initB3d() {
+  if (_b3dInited) return;
+  _b3dInited = true;
+  await loadB3dSettings();
+  computeB3d();
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────
+function navTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll(`[data-page="${page}"]`).forEach(n => n.classList.add('active'));
+  const loaders = {
+    dashboard: loadDashboard, gelirler: loadGelirler, giderler: loadGiderler,
+    borclar: loadBorclar, butce: loadButce, raporlar: loadRaporlar, kategoriler: loadKategoriler,
+    baski3d: initB3d
+  };
+  if (loaders[page]) loaders[page]();
+}
+
+// ─── THEME ───────────────────────────────────────────────────
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-label').textContent = isDark ? 'Karanlık' : 'Aydınlık';
+  document.getElementById('theme-icon').setAttribute('data-lucide', isDark ? 'moon' : 'sun');
+  lucide.createIcons();
+  updateChartTheme();
+}
+
+function updateChartTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  Chart.defaults.color = isDark ? '#6b6b8a' : '#888';
+  Chart.defaults.borderColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+}
+
+// ─── SIDEBAR ─────────────────────────────────────────────────
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const expanded = sb.classList.toggle('expanded');
+  const icon = document.getElementById('toggle-icon');
+  icon.setAttribute('data-lucide', expanded ? 'chevrons-left' : 'chevrons-right');
+  lucide.createIcons();
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────
+async function loadDashboard() {
+  const ay  = document.getElementById('dash-ay').value;
+  const yil = document.getElementById('dash-yil').value;
+  document.getElementById('dash-tarih').textContent = ayAdlari[ay-1] + ' ' + yil;
+
+  const d = await api('dashboard', 'GET', null, `&ay=${ay}&yil=${yil}`);
+
+  document.getElementById('stat-gelir').textContent   = fmt(d.toplam_gelir);
+  document.getElementById('stat-gider').textContent   = fmt(d.toplam_gider);
+  document.getElementById('stat-alacak').textContent  = fmt(d.bekleyen_alacak);
+
+  const kasa = d.net_kar;
+  const kasaEl = document.getElementById('stat-kasa');
+  kasaEl.textContent = fmt(kasa);
+  kasaEl.style.color = kasa >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+
+  // Trend chart
+  if (trendChartInst) trendChartInst.destroy();
+  const tCtx = document.getElementById('trendChart').getContext('2d');
+  trendChartInst = new Chart(tCtx, {
+    type: 'line',
+    data: {
+      labels: d.trend.map(t => t.ay),
+      datasets: [
+        { label: 'Gelir', data: d.trend.map(t => t.gelir), borderColor: '#00e5a0', backgroundColor: 'rgba(0,229,160,0.08)', fill: true, tension: .4, pointBackgroundColor: '#00e5a0' },
+        { label: 'Gider', data: d.trend.map(t => t.gider), borderColor: '#ff4d6d', backgroundColor: 'rgba(255,77,109,0.08)', fill: true, tension: .4, pointBackgroundColor: '#ff4d6d' }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '₺' + v.toLocaleString('tr-TR') } } } }
+  });
+
+  // Pie chart
+  if (pieChartInst) pieChartInst.destroy();
+  const pCtx = document.getElementById('pieChart').getContext('2d');
+  const hasDat = d.kategori_dagilim.some(k => k.toplam > 0);
+  pieChartInst = new Chart(pCtx, {
+    type: 'doughnut',
+    data: {
+      labels: d.kategori_dagilim.map(k => k.ad),
+      datasets: [{ data: d.kategori_dagilim.map(k => k.toplam), backgroundColor: d.kategori_dagilim.map(k => k.renk), borderWidth: 0, hoverOffset: 8 }]
+    },
+    options: { responsive: true, cutout: '65%', plugins: { legend: { display: false } } }
+  });
+  const legend = document.getElementById('pie-legend');
+  legend.innerHTML = d.kategori_dagilim.filter(k => k.toplam > 0).map(k => `
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${k.renk}"></span>
+        <span style="color:var(--text-muted)" class="text-xs">${k.ad}</span>
+      </div>
+      <span class="text-xs font-semibold font-display" style="color:var(--text-primary)">${fmt(k.toplam)}</span>
+    </div>
+  `).join('') || '<p class="text-xs" style="color:var(--text-muted)">Veri yok</p>';
+
+  // Son işlemler
+  document.getElementById('son-islemler').innerHTML = d.son_islemler.map(i => `
+    <div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--bg-card2)">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-sm" style="background:${i.tur==='gelir'?'rgba(0,229,160,0.12)':'rgba(255,77,109,0.12)'}">
+          ${i.tur==='gelir'?'↑':'↓'}
+        </span>
+        <div>
+          <p class="text-sm font-semibold" style="color:var(--text-primary)">${i.baslik}</p>
+          <p class="text-xs" style="color:var(--text-muted)">${fmtDate(i.tarih)}</p>
+        </div>
+      </div>
+      <span class="font-display font-bold text-sm" style="color:${i.tur==='gelir'?'var(--accent-green)':'var(--accent-red)'}">${i.tur==='gelir'?'+':'-'}${fmt(i.tutar)}</span>
+    </div>
+  `).join('') || '<p class="text-sm" style="color:var(--text-muted)">İşlem bulunamadı</p>';
+
+  // Yaklaşan vadeler
+  const vadeEl = document.getElementById('yaklasan-vadeler');
+  if (d.yaklasan_vadeler.length === 0) {
+    vadeEl.innerHTML = '<p class="text-sm" style="color:var(--text-muted)">Yaklaşan vade yok 🎉</p>';
+  } else {
+    vadeEl.innerHTML = d.yaklasan_vadeler.map(b => {
+      const gecti = new Date(b.vade_tarihi) < new Date();
+      const cls = gecti ? 'vade-gecti' : 'vade-yakin';
+      return `<div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--bg-card2)">
+        <div>
+          <p class="text-sm font-semibold" style="color:var(--text-primary)">${b.baslik}</p>
+          <p class="text-xs ${cls}">${fmtDate(b.vade_tarihi)} — ${b.kisi_adi||''}</p>
+        </div>
+        <span class="badge ${b.tur==='alacak'?'badge-green':'badge-red'}">${fmt(b.tutar)}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ─── GELİRLER ────────────────────────────────────────────────
+async function loadGelirler() {
+  const ay  = document.getElementById('gelir-ay').value;
+  const yil = document.getElementById('gelir-yil').value;
+  const data = await api('gelirler', 'GET', null, `&ay=${ay}&yil=${yil}`);
+  const toplam = data.reduce((s, r) => s + parseFloat(r.tutar), 0);
+  document.getElementById('gelir-toplam').textContent = fmt(toplam);
+  document.getElementById('gelir-tbody').innerHTML = data.map(r => `
+    <tr>
+      <td class="font-semibold" style="color:var(--text-primary)">${r.baslik}</td>
+      <td>${r.kategori_ad ? `<span class="badge" style="background:${r.kategori_renk}22;color:${r.kategori_renk}">${r.kategori_ad}</span>` : '—'}</td>
+      <td class="font-display font-bold" style="color:var(--accent-green)">${fmt(r.tutar, r.doviz)}</td>
+      <td style="color:var(--text-muted)">${fmtDate(r.tarih)}</td>
+      <td style="color:var(--text-muted)" class="text-sm">${r.aciklama||'—'}</td>
+      <td>
+        <div class="flex gap-2">
+          <button onclick="editGelir(${r.id})" class="btn btn-ghost py-1.5 px-3 text-xs"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+          <button onclick="deleteGelir(${r.id})" class="btn btn-ghost py-1.5 px-3 text-xs" style="color:var(--accent-red)"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('') || `<tr><td colspan="6" class="text-center py-8" style="color:var(--text-muted)">Bu dönemde gelir bulunamadı</td></tr>`;
+  lucide.createIcons();
+}
+
+async function loadGelirKategoriler() {
+  const cats = await api('kategoriler', 'GET', null, '&tur=gelir');
+  return cats;
+}
+
+async function openGelirModal() {
+  document.getElementById('gelir-edit-id').value = '';
+  document.getElementById('gelir-modal-title').textContent = 'Gelir Ekle';
+  document.getElementById('gelir-baslik').value = '';
+  document.getElementById('gelir-tutar').value = '';
+  document.getElementById('gelir-aciklama').value = '';
+  document.getElementById('gelir-tarih').value = new Date().toISOString().split('T')[0];
+  const cats = await loadGelirKategoriler();
+  const sel = document.getElementById('gelir-kategori');
+  sel.innerHTML = '<option value="">Kategori seçin</option>' + cats.map(c => `<option value="${c.id}">${c.ad}</option>`).join('');
+  openModal('gelir-modal');
+}
+
+async function editGelir(id) {
+  const cats = await loadGelirKategoriler();
+  const sel = document.getElementById('gelir-kategori');
+  sel.innerHTML = '<option value="">Kategori seçin</option>' + cats.map(c => `<option value="${c.id}">${c.ad}</option>`).join('');
+  // Fetch the record from existing list
+  const ay  = document.getElementById('gelir-ay').value;
+  const yil = document.getElementById('gelir-yil').value;
+  const data = await api('gelirler', 'GET', null, `&ay=${ay}&yil=${yil}`);
+  const r = data.find(x => x.id == id);
+  if (!r) return;
+  document.getElementById('gelir-edit-id').value = r.id;
+  document.getElementById('gelir-modal-title').textContent = 'Gelir Düzenle';
+  document.getElementById('gelir-baslik').value = r.baslik;
+  document.getElementById('gelir-tutar').value = r.tutar;
+  document.getElementById('gelir-aciklama').value = r.aciklama || '';
+  document.getElementById('gelir-tarih').value = r.tarih;
+  document.getElementById('gelir-doviz').value = r.doviz;
+  if (r.kategori_id) sel.value = r.kategori_id;
+  openModal('gelir-modal');
+}
+
+async function saveGelir() {
+  const editId = document.getElementById('gelir-edit-id').value;
+  const body = {
+    baslik: document.getElementById('gelir-baslik').value,
+    tutar: document.getElementById('gelir-tutar').value,
+    kategori_id: document.getElementById('gelir-kategori').value,
+    aciklama: document.getElementById('gelir-aciklama').value,
+    tarih: document.getElementById('gelir-tarih').value,
+    doviz: document.getElementById('gelir-doviz').value,
+  };
+  if (!body.baslik || !body.tutar || !body.tarih) { toast('Zorunlu alanları doldurun', 'error'); return; }
+  if (editId) {
+    await api('gelirler', 'PUT', body, `&id=${editId}`);
+    toast('Gelir güncellendi');
+  } else {
+    await api('gelirler', 'POST', body);
+    toast('Gelir eklendi');
+  }
+  closeModal('gelir-modal');
+  loadGelirler();
+}
+
+async function deleteGelir(id) {
+  if (!confirm('Bu geliri silmek istediğinize emin misiniz?')) return;
+  await api('gelirler', 'DELETE', null, `&id=${id}`);
+  toast('Gelir silindi', 'info');
+  loadGelirler();
+}
+
+// ─── GİDERLER ────────────────────────────────────────────────
+async function loadGiderler() {
+  const ay  = document.getElementById('gider-ay').value;
+  const yil = document.getElementById('gider-yil').value;
+  const data = await api('giderler', 'GET', null, `&ay=${ay}&yil=${yil}`);
+  const toplam = data.reduce((s, r) => s + parseFloat(r.tutar), 0);
+  document.getElementById('gider-toplam').textContent = fmt(toplam);
+  document.getElementById('gider-tbody').innerHTML = data.map(r => `
+    <tr>
+      <td class="font-semibold" style="color:var(--text-primary)">${r.baslik}</td>
+      <td>${r.kategori_ad ? `<span class="badge" style="background:${r.kategori_renk}22;color:${r.kategori_renk}">${r.kategori_ad}</span>` : '—'}</td>
+      <td class="font-display font-bold" style="color:var(--accent-red)">${fmt(r.tutar, r.doviz)}</td>
+      <td style="color:var(--text-muted)">${fmtDate(r.tarih)}</td>
+      <td style="color:var(--text-muted)" class="text-sm">${r.aciklama||'—'}</td>
+      <td>
+        <div class="flex gap-2">
+          <button onclick="editGider(${r.id})" class="btn btn-ghost py-1.5 px-3 text-xs"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+          <button onclick="deleteGider(${r.id})" class="btn btn-ghost py-1.5 px-3 text-xs" style="color:var(--accent-red)"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('') || `<tr><td colspan="6" class="text-center py-8" style="color:var(--text-muted)">Bu dönemde gider bulunamadı</td></tr>`;
+  lucide.createIcons();
+}
+
+async function openGiderModal() {
+  document.getElementById('gider-edit-id').value = '';
+  document.getElementById('gider-modal-title').textContent = 'Gider Ekle';
+  document.getElementById('gider-baslik').value = '';
+  document.getElementById('gider-tutar').value = '';
+  document.getElementById('gider-aciklama').value = '';
+  document.getElementById('gider-tarih').value = new Date().toISOString().split('T')[0];
+  const cats = await api('kategoriler', 'GET', null, '&tur=gider');
+  const sel = document.getElementById('gider-kategori');
+  sel.innerHTML = '<option value="">Kategori seçin</option>' + cats.map(c => `<option value="${c.id}">${c.ad}</option>`).join('');
+  openModal('gider-modal');
+}
+
+async function editGider(id) {
+  const cats = await api('kategoriler', 'GET', null, '&tur=gider');
+  const sel = document.getElementById('gider-kategori');
+  sel.innerHTML = '<option value="">Kategori seçin</option>' + cats.map(c => `<option value="${c.id}">${c.ad}</option>`).join('');
+  const ay  = document.getElementById('gider-ay').value;
+  const yil = document.getElementById('gider-yil').value;
+  const data = await api('giderler', 'GET', null, `&ay=${ay}&yil=${yil}`);
+  const r = data.find(x => x.id == id);
+  if (!r) return;
+  document.getElementById('gider-edit-id').value = r.id;
+  document.getElementById('gider-modal-title').textContent = 'Gider Düzenle';
+  document.getElementById('gider-baslik').value = r.baslik;
+  document.getElementById('gider-tutar').value = r.tutar;
+  document.getElementById('gider-aciklama').value = r.aciklama || '';
+  document.getElementById('gider-tarih').value = r.tarih;
+  document.getElementById('gider-doviz').value = r.doviz;
+  if (r.kategori_id) sel.value = r.kategori_id;
+  openModal('gider-modal');
+}
+
+async function saveGider() {
+  const editId = document.getElementById('gider-edit-id').value;
+  const body = {
+    baslik: document.getElementById('gider-baslik').value,
+    tutar: document.getElementById('gider-tutar').value,
+    kategori_id: document.getElementById('gider-kategori').value,
+    aciklama: document.getElementById('gider-aciklama').value,
+    tarih: document.getElementById('gider-tarih').value,
+    doviz: document.getElementById('gider-doviz').value,
+  };
+  if (!body.baslik || !body.tutar || !body.tarih) { toast('Zorunlu alanları doldurun', 'error'); return; }
+  if (editId) {
+    await api('giderler', 'PUT', body, `&id=${editId}`);
+    toast('Gider güncellendi');
+  } else {
+    await api('giderler', 'POST', body);
+    toast('Gider eklendi');
+  }
+  closeModal('gider-modal');
+  loadGiderler();
+}
+
+async function deleteGider(id) {
+  if (!confirm('Bu gideri silmek istediğinize emin misiniz?')) return;
+  await api('giderler', 'DELETE', null, `&id=${id}`);
+  toast('Gider silindi', 'info');
+  loadGiderler();
+}
+
+// ─── BORÇLAR ─────────────────────────────────────────────────
+async function loadBorclar() {
+  const data = await api('borclar', 'GET', null, `&filtre=${currentBorcFiltre}`);
+  document.getElementById('borc-tbody').innerHTML = data.map(b => {
+    const gecti  = b.vade_tarihi && new Date(b.vade_tarihi) < new Date() && !b.odendi;
+    const vadeCls = gecti ? 'vade-gecti' : (b.vade_tarihi ? 'vade-normal' : '');
+    return `<tr>
+      <td class="font-semibold" style="color:var(--text-primary)">${b.baslik}</td>
+      <td style="color:var(--text-muted)">${b.kisi_adi||'—'}</td>
+      <td><span class="badge ${b.tur==='alacak'?'badge-green':'badge-red'}">${b.tur==='alacak'?'Alacak':'Verecek'}</span></td>
+      <td class="font-display font-bold" style="color:${b.tur==='alacak'?'var(--accent-green)':'var(--accent-red)'}">${fmt(b.tutar, b.doviz)}</td>
+      <td class="${vadeCls} text-sm">${b.vade_tarihi ? fmtDate(b.vade_tarihi) + (gecti?' ⚠':'') : '—'}</td>
+      <td>${b.odendi ? '<span class="badge badge-green">✓ Ödendi</span>' : '<span class="badge badge-yellow">Bekliyor</span>'}</td>
+      <td>
+        <div class="flex gap-1">
+          ${!b.odendi ? `<button onclick="odeBorc(${b.id})" class="btn btn-ghost py-1.5 px-2 text-xs" title="Ödendi işaretle"><i data-lucide="check" class="w-3 h-3"></i></button>` : ''}
+          <button onclick="deleteBorc(${b.id})" class="btn btn-ghost py-1.5 px-2 text-xs" style="color:var(--accent-red)"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted)">Kayıt bulunamadı</td></tr>`;
+  lucide.createIcons();
+}
+
+function setBorcFiltre(f) {
+  currentBorcFiltre = f;
+  document.querySelectorAll('.borc-filtre').forEach(b => b.classList.toggle('active-filtre', b.dataset.filtre === f));
+  loadBorclar();
+}
+
+function setBorcTur(tur) {
+  document.getElementById('borc-tur').value = tur;
+  document.querySelectorAll('.borc-tur-btn').forEach(b => b.classList.toggle('active', b.dataset.tur === tur));
+}
+
+async function saveBorc() {
+  const body = {
+    baslik: document.getElementById('borc-baslik').value,
+    tur: document.getElementById('borc-tur').value,
+    tutar: document.getElementById('borc-tutar').value,
+    kisi_adi: document.getElementById('borc-kisi').value,
+    aciklama: document.getElementById('borc-aciklama').value,
+    vade_tarihi: document.getElementById('borc-vade').value,
+    doviz: document.getElementById('borc-doviz').value,
+  };
+  if (!body.baslik || !body.tutar) { toast('Zorunlu alanları doldurun', 'error'); return; }
+  await api('borclar', 'POST', body);
+  toast('Kayıt eklendi');
+  closeModal('borc-modal');
+  loadBorclar();
+}
+
+async function odeBorc(id) {
+  await api('borclar', 'PUT', null, `&id=${id}&sub=ode`);
+  toast('Ödendi olarak işaretlendi');
+  loadBorclar();
+}
+
+async function deleteBorc(id) {
+  if (!confirm('Bu kaydı silmek istediğinize emin misiniz?')) return;
+  await api('borclar', 'DELETE', null, `&id=${id}`);
+  toast('Silindi', 'info');
+  loadBorclar();
+}
+
+// ─── BÜTÇE ───────────────────────────────────────────────────
+async function loadButce() {
+  const ay  = document.getElementById('butce-ay').value;
+  const yil = document.getElementById('butce-yil').value;
+  const data = await api('butce', 'GET', null, `&ay=${ay}&yil=${yil}`);
+  const el = document.getElementById('butce-listesi');
+  if (data.length === 0) {
+    el.innerHTML = `<div class="col-span-full card text-center py-12" style="color:var(--text-muted)">
+      <p class="font-display text-lg mb-2">Bütçe hedefi yok</p>
+      <p class="text-sm">Yeni hedef ekleyerek harcamalarınızı takip edin</p>
+    </div>`;
+    return;
+  }
+  el.innerHTML = data.map(b => {
+    const pct = b.hedef_tutar > 0 ? Math.min((b.harcanan / b.hedef_tutar) * 100, 100) : 0;
+    const color = pct >= 100 ? 'var(--accent-red)' : pct >= 75 ? 'var(--accent-yellow)' : 'var(--accent-green)';
+    return `<div class="card">
+      <div class="flex items-start justify-between mb-3">
+        <div>
+          <span class="badge mb-2" style="background:${b.renk}22;color:${b.renk}">${b.kategori_ad}</span>
+          <p class="font-display font-bold text-xl" style="color:${color}">${Math.round(pct)}%</p>
+        </div>
+        <button onclick="deleteButce(${b.id})" class="btn btn-ghost py-1.5 px-2" style="color:var(--text-muted)"><i data-lucide="x" class="w-3 h-3"></i></button>
+      </div>
+      <div class="progress mb-3">
+        <div class="progress-fill" style="width:${pct}%;background:${color}"></div>
+      </div>
+      <div class="flex justify-between text-sm">
+        <span style="color:var(--text-muted)">Harcanan: <strong style="color:${color}">${fmt(b.harcanan)}</strong></span>
+        <span style="color:var(--text-muted)">Hedef: <strong style="color:var(--text-primary)">${fmt(b.hedef_tutar)}</strong></span>
+      </div>
+    </div>`;
+  }).join('');
+  lucide.createIcons();
+}
+
+async function openButceModal() {
+  const cats = await api('kategoriler', 'GET', null, '&tur=gider');
+  const sel = document.getElementById('butce-kat');
+  sel.innerHTML = cats.map(c => `<option value="${c.id}">${c.ad}</option>`).join('');
+  openModal('butce-modal');
+}
+
+async function saveButce() {
+  const body = {
+    kategori_id: document.getElementById('butce-kat').value,
+    ay: document.getElementById('butce-modal-ay').value,
+    yil: document.getElementById('butce-modal-yil').value,
+    hedef_tutar: document.getElementById('butce-hedef').value,
+  };
+  if (!body.hedef_tutar) { toast('Tutar girin', 'error'); return; }
+  await api('butce', 'POST', body);
+  toast('Bütçe hedefi kaydedildi');
+  closeModal('butce-modal');
+  loadButce();
+}
+
+async function deleteButce(id) {
+  await api('butce', 'DELETE', null, `&id=${id}`);
+  toast('Silindi', 'info');
+  loadButce();
+}
+
+// ─── RAPORLAR ────────────────────────────────────────────────
+async function loadRaporlar() {
+  const yil = document.getElementById('rapor-yil').value;
+  const d = await api('rapor', 'GET', null, `&yil=${yil}`);
+
+  document.getElementById('rapor-ygelir').textContent = fmt(d.yil_gelir);
+  document.getElementById('rapor-ygider').textContent = fmt(d.yil_gider);
+  const netEl = document.getElementById('rapor-ynet');
+  netEl.textContent = fmt(d.yil_net);
+  netEl.style.color = d.yil_net >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+
+  // Bar chart
+  if (raporBarChartInst) raporBarChartInst.destroy();
+  raporBarChartInst = new Chart(document.getElementById('rapor-bar-chart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: d.aylik.map(a => a.ay.slice(0,3)),
+      datasets: [
+        { label: 'Gelir', data: d.aylik.map(a => a.gelir), backgroundColor: 'rgba(0,229,160,0.7)', borderRadius: 6 },
+        { label: 'Gider', data: d.aylik.map(a => a.gider), backgroundColor: 'rgba(255,77,109,0.7)', borderRadius: 6 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { callback: v => '₺' + v.toLocaleString('tr-TR') } } } }
+  });
+
+  // Pie
+  if (raporPieChartInst) raporPieChartInst.destroy();
+  raporPieChartInst = new Chart(document.getElementById('rapor-pie-chart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: d.kategori_gider.map(k => k.ad),
+      datasets: [{ data: d.kategori_gider.map(k => k.toplam), backgroundColor: d.kategori_gider.map(k => k.renk), borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+  });
+
+  // Tablo
+  document.getElementById('rapor-tbody').innerHTML = d.aylik.map(a => {
+    const pos = a.net >= 0;
+    return `<tr>
+      <td class="font-display font-semibold" style="color:var(--text-primary)">${a.ay}</td>
+      <td style="color:var(--accent-green)">${fmt(a.gelir)}</td>
+      <td style="color:var(--accent-red)">${fmt(a.gider)}</td>
+      <td class="font-bold font-display" style="color:${pos?'var(--accent-green)':'var(--accent-red)'}">${fmt(a.net)}</td>
+      <td>${a.gelir===0&&a.gider===0 ? '<span class="badge badge-blue">Veri yok</span>' : pos ? '<span class="badge badge-green">✓ Kâr</span>' : '<span class="badge badge-red">Zarar</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── KATEGORİLER ─────────────────────────────────────────────
+async function loadKategoriler() {
+  const data = await api('kategoriler');
+  const gelirler = data.filter(k => k.tur === 'gelir');
+  const giderler = data.filter(k => k.tur === 'gider');
+  const renderList = (items) => items.map(k => `
+    <div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--bg-card2)">
+      <div class="flex items-center gap-3">
+        <span class="w-3 h-3 rounded-full" style="background:${k.renk}"></span>
+        <span style="color:var(--text-primary)">${k.ad}</span>
+      </div>
+      <button onclick="deleteKat(${k.id})" class="btn btn-ghost py-1 px-2 text-xs" style="color:var(--accent-red)"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+    </div>
+  `).join('');
+  document.getElementById('kat-gelir').innerHTML = renderList(gelirler) || '<p style="color:var(--text-muted)" class="text-sm">Kategori yok</p>';
+  document.getElementById('kat-gider').innerHTML = renderList(giderler) || '<p style="color:var(--text-muted)" class="text-sm">Kategori yok</p>';
+  lucide.createIcons();
+}
+
+async function saveKategori() {
+  const body = {
+    ad: document.getElementById('kat-ad').value,
+    tur: document.getElementById('kat-tur').value,
+    renk: document.getElementById('kat-renk').value,
+    ikon: 'tag'
+  };
+  if (!body.ad) { toast('Kategori adı girin', 'error'); return; }
+  await api('kategoriler', 'POST', body);
+  toast('Kategori eklendi');
+  closeModal('kat-modal');
+  loadKategoriler();
+}
+
+async function deleteKat(id) {
+  if (!confirm('Bu kategoriyi silmek istediğinize emin misiniz?')) return;
+  await api('kategoriler', 'DELETE', null, `&id=${id}`);
+  toast('Silindi', 'info');
+  loadKategoriler();
+}
+
+// ─── OVERRIDES for "Yeni X" buttons ──────────────────────────
+document.querySelector('[onclick="openModal(\'gelir-modal\')"]')?.setAttribute('onclick', 'openGelirModal()');
+document.querySelector('[onclick="openModal(\'gider-modal\')"]')?.setAttribute('onclick', 'openGiderModal()');
+document.querySelector('[onclick="openModal(\'butce-modal\')"]')?.setAttribute('onclick', 'openButceModal()');
+
+// ─── INIT ────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const now = new Date();
+  const ay  = now.getMonth() + 1;
+  const yil = now.getFullYear();
+
+  // Init selects
+  fillAySelect('dash-ay', ay);
+  fillYilSelect('dash-yil', yil);
+  fillAySelect('gelir-ay', ay);
+  fillYilSelect('gelir-yil', yil);
+  fillAySelect('gider-ay', ay);
+  fillYilSelect('gider-yil', yil);
+  fillAySelect('butce-ay', ay);
+  fillYilSelect('butce-yil', yil);
+  fillAySelect('butce-modal-ay', ay);
+  fillYilSelect('butce-modal-yil', yil);
+  fillYilSelect('rapor-yil', yil);
+
+  updateChartTheme();
+  lucide.createIcons();
+  loadDashboard();
+
+  // Close modal on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(o => {
+    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+  });
+
+  // Override button onclick after DOM ready
+  document.querySelectorAll('[onclick="openModal(\'gelir-modal\')"]').forEach(b => b.onclick = openGelirModal);
+  document.querySelectorAll('[onclick="openModal(\'gider-modal\')"]').forEach(b => b.onclick = openGiderModal);
+  document.querySelectorAll('[onclick="openModal(\'butce-modal\')"]').forEach(b => b.onclick = openButceModal);
+
+  // active-filtre style
+  const style = document.createElement('style');
+  style.textContent = '.active-filtre { background: rgba(77,141,255,0.15) !important; color: var(--accent-blue) !important; border-color: rgba(77,141,255,0.3) !important; }';
+  document.head.appendChild(style);
+});
+</script>
+</body>
+</html>
